@@ -11,65 +11,81 @@ export class RecordsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createRecord(userId: string, title: string, content: string) {
-    return this.prisma.record.create({
-      data: {
-        title,
-        content,
-        userId,
-      },
-    });
-  }
+  const record = await this.prisma.record.create({
+    data: {
+      title,
+      content,
+      userId,
+    },
+  });
 
-  async getMyRecords(userId: string, search?: string, status?: RecordStatus, page = 1, limit = 10) {
+  await this.prisma.auditLog.create({
+    data: {
+      action: 'Record created',
+      userId,
+      recordId: record.id,
+    },
+  });
+
+  return record;
+}
+
+  async getMyRecords(
+    userId: string,
+    search?: string,
+    status?: RecordStatus,
+    page = 1,
+    limit = 10,
+  ) {
     const skip = (page - 1) * limit;
     const trimmedSearch = search?.trim();
 
     const where = {
-  userId,
+      userId,
 
-  ...(status
-    ? {
-        status,
-      }
-    : {}),
+      ...(status
+        ? {
+            status,
+          }
+        : {}),
 
-  ...(search
-    ? {
-        OR: [
-          {
-            title: {
-              contains: search,
-              mode: 'insensitive' as const,
-            },
-          },
-          {
-            content: {
-              contains: search,
-              mode: 'insensitive' as const,
-            },
-          },
-        ],
-      }
-    : {}),
-    ...(trimmedSearch
-  ? {
-      OR: [
-        {
-          title: {
-            contains: trimmedSearch,
-            mode: 'insensitive' as const,
-          },
-        },
-        {
-          content: {
-            contains: trimmedSearch,
-            mode: 'insensitive' as const,
-          },
-        },
-      ],
-    }
-  : {}),
-};
+      ...(search
+        ? {
+            OR: [
+              {
+                title: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                content: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(trimmedSearch
+        ? {
+            OR: [
+              {
+                title: {
+                  contains: trimmedSearch,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                content: {
+                  contains: trimmedSearch,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
+          }
+        : {}),
+    };
 
     const [records, total] = await Promise.all([
       this.prisma.record.findMany({
@@ -173,6 +189,7 @@ export class RecordsService {
     if (!record) {
       throw new NotFoundException('Record not found');
     }
+    const oldStatus = record.status;
 
     const validTransitions: Record<RecordStatus, RecordStatus[]> = {
       DRAFT: [RecordStatus.ACTIVE],
@@ -188,7 +205,7 @@ export class RecordsService {
       );
     }
 
-    return this.prisma.record.update({
+    const updatedRecord = await this.prisma.record.update({
       where: {
         id: recordId,
       },
@@ -196,5 +213,41 @@ export class RecordsService {
         status: newStatus,
       },
     });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: `Status changed from ${oldStatus} to ${newStatus}`,
+        userId,
+        recordId,
+      },
+    });
+
+    return updatedRecord;
   }
+
+  async getRecordAuditLogs(
+  userId: string,
+  recordId: string,
+) {
+  const record = await this.prisma.record.findFirst({
+    where: {
+      id: recordId,
+      userId,
+    },
+  });
+
+  if (!record) {
+    throw new NotFoundException('Record not found');
+  }
+
+  return this.prisma.auditLog.findMany({
+    where: {
+      recordId,
+      userId,
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
 }

@@ -84,4 +84,9 @@ export class RecordsController {
   ) {
     return this.recordsService.updateRecordStatus(req.user.sub, id, status);
   }
+  @Get(':id/audit-logs')
+  @UseGuards(JwtAuthGuard)
+  getRecordAuditLogs(@Req() req, @Param('id') id: string) {
+    return this.recordsService.getRecordAuditLogs(req.user.sub, id);
+  }
 }
