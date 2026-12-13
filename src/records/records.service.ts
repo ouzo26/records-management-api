@@ -127,15 +127,25 @@ export class RecordsService {
       throw new NotFoundException('Record not found');
     }
 
-    return this.prisma.record.update({
-      where: {
-        id: recordId,
-      },
-      data: {
-        title,
-        content,
-      },
-    });
+    const updatedRecord = await this.prisma.record.update({
+  where: {
+    id: recordId,
+  },
+  data: {
+    title,
+    content,
+  },
+});
+
+await this.prisma.auditLog.create({
+  data: {
+    action: 'Record updated',
+    userId,
+    recordId,
+  },
+});
+
+return updatedRecord;
   }
 
   async deleteRecord(userId: string, recordId: string) {
