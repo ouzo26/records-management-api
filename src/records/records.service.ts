@@ -11,24 +11,24 @@ export class RecordsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createRecord(userId: string, title: string, content: string) {
-  const record = await this.prisma.record.create({
-    data: {
-      title,
-      content,
-      userId,
-    },
-  });
+    const record = await this.prisma.record.create({
+      data: {
+        title,
+        content,
+        userId,
+      },
+    });
 
-  await this.prisma.auditLog.create({
-    data: {
-      action: 'Record created',
-      userId,
-      recordId: record.id,
-    },
-  });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'Record created',
+        userId,
+        recordId: record.id,
+      },
+    });
 
-  return record;
-}
+    return record;
+  }
 
   async getMyRecords(
     userId: string,
@@ -127,25 +127,27 @@ export class RecordsService {
       throw new NotFoundException('Record not found');
     }
 
-    const updatedRecord = await this.prisma.record.update({
-  where: {
-    id: recordId,
-  },
-  data: {
-    title,
-    content,
-  },
-});
+    const [updatedRecord] = await this.prisma.$transaction([
+      this.prisma.record.update({
+        where: {
+          id: recordId,
+        },
+        data: {
+          title,
+          content,
+        },
+      }),
 
-await this.prisma.auditLog.create({
-  data: {
-    action: 'Record updated',
-    userId,
-    recordId,
-  },
-});
+      this.prisma.auditLog.create({
+        data: {
+          action: 'Record updated',
+          userId,
+          recordId,
+        },
+      }),
+    ]);
 
-return updatedRecord;
+    return updatedRecord;
   }
 
   async deleteRecord(userId: string, recordId: string) {
@@ -235,29 +237,26 @@ return updatedRecord;
     return updatedRecord;
   }
 
-  async getRecordAuditLogs(
-  userId: string,
-  recordId: string,
-) {
-  const record = await this.prisma.record.findFirst({
-    where: {
-      id: recordId,
-      userId,
-    },
-  });
+  async getRecordAuditLogs(userId: string, recordId: string) {
+    const record = await this.prisma.record.findFirst({
+      where: {
+        id: recordId,
+        userId,
+      },
+    });
 
-  if (!record) {
-    throw new NotFoundException('Record not found');
+    if (!record) {
+      throw new NotFoundException('Record not found');
+    }
+
+    return this.prisma.auditLog.findMany({
+      where: {
+        recordId,
+        userId,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
   }
-
-  return this.prisma.auditLog.findMany({
-    where: {
-      recordId,
-      userId,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  });
-}
 }
