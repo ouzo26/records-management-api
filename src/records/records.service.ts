@@ -217,22 +217,26 @@ export class RecordsService {
       );
     }
 
-    const updatedRecord = await this.prisma.record.update({
-      where: {
-        id: recordId,
-      },
-      data: {
-        status: newStatus,
-      },
-    });
+    const [updatedRecord] = await this.prisma.$transaction([
+      this.prisma.record.update({
+        where: {
+          id: recordId,
+          userId,
+          status: oldStatus,
+        },
+        data: {
+          status: newStatus,
+        },
+      }),
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: `Status changed from ${oldStatus} to ${newStatus}`,
-        userId,
-        recordId,
-      },
-    });
+      this.prisma.auditLog.create({
+        data: {
+          action: `Status changed from ${oldStatus} to ${newStatus}`,
+          userId,
+          recordId,
+        },
+      }),
+    ]);
 
     return updatedRecord;
   }
