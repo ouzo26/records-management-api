@@ -11,23 +11,25 @@ export class RecordsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createRecord(userId: string, title: string, content: string) {
-    const record = await this.prisma.record.create({
-      data: {
-        title,
-        content,
-        userId,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const record = await tx.record.create({
+        data: {
+          title,
+          content,
+          userId,
+        },
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'Record created',
-        userId,
-        recordId: record.id,
-      },
-    });
+      await tx.auditLog.create({
+        data: {
+          action: 'Record created',
+          userId,
+          recordId: record.id,
+        },
+      });
 
-    return record;
+      return record;
+    });
   }
 
   async getMyRecords(
