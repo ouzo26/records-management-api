@@ -16,27 +16,56 @@ This project is a secure records management system where users can register, log
 
 ## Features
 
-- User registration
-- Secure password hashing
-- User login
+### Authentication and Authorization
+
+- User registration and login
+- Secure password hashing with bcrypt
 - JWT access token generation
 - Protected routes using bearer token authentication
 - Current user endpoint
-- PostgreSQL database managed with Docker Compose
-- Prisma ORM for database access
-- User roles for future authorization features
-- User profile creation and updates
-- User-owned profile access
-- Request validation with DTOs
-- Invalid request handling with 400 responses
-- Role-based authorization
+- Role-based authorization (USER and ADMIN)
 - Admin-only routes
 - Admin-only access to all records
+
+### User and Record Management
+
+- User profile creation and updates
+- User-owned profile access
+- Record creation, retrieval, updates, and deletion
+- Record ownership enforcement
+- Case-insensitive record search
+- Record filtering by status
+- Pagination with total record count and page metadata
+
+### Record Workflow
+
 - Record status workflow using `DRAFT`, `ACTIVE`, and `ARCHIVED`
 - Enforced status transitions:
   - `DRAFT -> ACTIVE`
   - `ACTIVE -> ARCHIVED`
 - Invalid status transitions are rejected
+
+### Audit Logging
+
+- Audit logging for record creation, updates, and status changes
+- Audit logs track actions, user IDs, record IDs, and timestamps
+- Protected endpoint for retrieving record audit history
+
+### Database and Data Integrity
+
+- PostgreSQL database managed with Docker Compose
+- Prisma ORM for database access
+- Database migrations and schema management
+- Atomic database transactions for record updates and status changes
+- Interactive database transactions for record creation
+- Transaction rollback to maintain data consistency
+
+### Request Validation
+
+- Request validation with DTOs
+- Invalid request handling with 400 responses
+- Unauthorized request handling with 401 responses
+- Forbidden request handling with 403 responses
 
 
 
